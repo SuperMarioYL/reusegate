@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local tool runtime artifacts
+.reusegate/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Local agent config
+.claude/
+CLAUDE.md
+
+# Build scratch and working docs
+BUILD_SETUP_NEXT_STEPS.md
+PUBLISH_BLOCKED.md
+.spawn.*
+.builder_*
+.build_metadata*
+.stage_*
+_build_ctx.json
+mvp_plan.md
+mvp_plan.md.sha256.lock
+analysis_report.md
+market_forecast.md
+go_to_market.md

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "reusegate"
+version = "0.1.0"
+description = "Plan-time reuse gate for coding agents: every new file and symbol must justify itself against an existing capability inventory"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "SuperMarioYL" }]
+keywords = ["cli", "code-review", "coding-agent", "developer-tools", "static-analysis"]
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "tree-sitter>=0.23",
+    "tree-sitter-language-pack>=0.4",
+    "rapidfuzz>=3.9",
+    "pydantic>=2.7",
+    "typer>=0.12",
+]
+
+[project.urls]
+Homepage = "https://github.com/SuperMarioYL/reusegate"
+Repository = "https://github.com/SuperMarioYL/reusegate"
+Issues = "https://github.com/SuperMarioYL/reusegate/issues"
+
+[project.scripts]
+reusegate = "reusegate.cli:main"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/reusegate", "tests"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reusegate"]
