@@ -1,0 +1,55 @@
+{
+  "version": "0.1.0",
+  "recorded": "2026-09-23",
+  "demo": {
+    "fixture": {
+      "generator": "docs/make_demo_repo.py",
+      "description": "Deterministic sample Python repository (~10k LOC) whose src/time_utils.py:format_date already covers the demo task",
+      "python_lines": 10534,
+      "files": 49,
+      "inventory_symbols": 832,
+      "scan_time_seconds": 0.2
+    },
+    "commands": [
+      "python3 docs/make_demo_repo.py /tmp/reusegate-demo/repo",
+      "cd /tmp/reusegate-demo/repo",
+      "reusegate scan",
+      "reusegate install claude-code",
+      "printf '%s' '<Write event json>' | reusegate hook claude-code   (uncited attempt, then cited attempt)",
+      "printf '%s' '<Edit event json>' | reusegate hook claude-code   (extends an existing symbol)",
+      "reusegate scan",
+      "reusegate report --delta baseline.json after_off.json after_on.json"
+    ],
+    "outputs": {
+      "scan": "reusegate: 49 files, 832 symbols (py 49) -> .reusegate/inventory.json",
+      "scan_after_gate_off_duplicates": "reusegate: 52 files, 834 symbols (py 52) -> .reusegate/inventory.json",
+      "install": "reusegate: PreToolUse hook wired in .claude/settings.json",
+      "hook_demand_uncited_write": "permissionDecision: allow\nreusegate: before creating the new file `utils/format_date_v2.py`, cite the nearest existing capability and justify create-vs-extend.\n\nNearest capabilities already in this inventory:\n  1. src/time_utils.py:format_date  def format_date(raw: str, *, limit: int = 10) -> str  (score 65.0)\n  2. src/time_utils.py:format_date_lazy  def format_date_lazy(raw: str, *, limit: int = 10) -> str  (score 59.0)\n  3. src/time_utils.py:format_date_async  def format_date_async(raw: str, *, limit: int = 10) -> str  (score 57.3)\n  4. src/time_utils.py:format_date_batch  def format_date_batch(raw: str, *, limit: int = 10) -> str  (score 57.3)\n  5. src/time_utils.py:format_date_cached  def format_date_cached(raw: str, *, limit: int = 10) -> str  (score 55.8)\n\nIf you are extending an existing capability, add a citation header to the file instead of creating a duplicate:\n\n  # reusegate: src/time_utils.py:format_date\n\n(`//` works in languages without `#` comments.) Every attempt is recorded in the justification ledger.",
+      "hook_acceptance_cited_write": "permissionDecision: allow\nreusegate: justification accepted — `src/time_utils.py:format_date` ranks #1 within the top-5 nearest (score 64.98).",
+      "hook_existing_symbol_edit": "# the accepted write lands: extend the existing module instead of a new file\n\n$ printf '%s' '{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"src/time_utils.py\",\"old_string\":\"def format_date(raw: str, *, limit: int = 10) -> str:\",\"new_string\":\"def format_date(raw: str, *, limit: int = 10, fmt: str = '%Y-%m-%d') -> str:\"}}' | reusegate hook claude-code | show_decision\npermissionDecision: allow",
+      "ledger_tail_summary": "{\"kind\":\"new_file\",\"target_path\":\"utils/format_date_v2.py\",\"reason\":\"\",\"check\":\"unjustified\",\"nearest\":[\"src/time_utils.py:format_date\",\"src/time_utils.py:format_date_lazy\",\"src/time_utils.py:format_date_async\",\"src/time_utils.py:format_date_batch\",\"src/time_utils.py:format_date_cached\"]}\n{\"kind\":\"new_file\",\"target_path\":\"utils/format_date_v2.py\",\"reason\":\"src/time_utils.py:format_date\",\"check\":\"justified\",\"nearest\":[\"src/time_utils.py:format_date\",\"src/time_utils.py:format_date_lazy\",\"src/time_utils.py:format_date_async\",\"src/time_utils.py:format_date_batch\",\"src/time_utils.py:format_date_cached\"]}",
+      "report_delta": "reusegate demo delta — same agent task, gate OFF vs gate ON ────────────────────\n\n┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━┓\n┃ metric              ┃ gate OFF ┃ gate ON ┃\n┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━┩\n│ new files           │        3 │       0 │\n│ new symbols         │        2 │       0 │\n│ extended symbols    │        0 │       1 │\n│ justified records   │        0 │       1 │\n│ unjustified records │        0 │       1 │\n└─────────────────────┴──────────┴─────────┘\n\ngate OFF — new files\n  + utils/compat_shim.py\n  + utils/date_extra.py\n  + utils/format_date_v2.py\ngate OFF — new symbols\n  + utils/date_extra.py:days_between\n  + utils/format_date_v2.py:format_date\ngate ON — extended symbols\n  ~ src/time_utils.py:format_date\n──────────────────────────────── gate ON — justification ledger (2) ────────────────────────────────\n\n#1  2026-09-23T00:55:02+00:00  new_file  utils/format_date_v2.py  -> unjustified\n    reason: (none given)\n    nearest existing capabilities:\n      1. src/time_utils.py:format_date  def format_date(raw: str, *, limit: int = 10) -> str\n      2. src/time_utils.py:format_date_lazy  def format_date_lazy(raw: str, *, limit: int = 10) -> str\n      3. src/time_utils.py:format_date_async  def format_date_async(raw: str, *, limit: int = 10) -> str\n      4. src/time_utils.py:format_date_batch  def format_date_batch(raw: str, *, limit: int = 10) -> str\n      5. src/time_utils.py:format_date_cached  def format_date_cached(raw: str, *, limit: int = 10) -> str\n    details: citation=none  inventory_size=881  top_k=5  note=no reusegate: citation found in the proposed content or reason\n#2  2026-09-23T00:55:05+00:00  new_file  utils/format_date_v2.py  -> justified\n    reason: src/time_utils.py:format_date\n    nearest existing capabilities:\n      1. src/time_utils.py:format_date  def format_date(raw: str, *, limit: int = 10) -> str\n      2. src/time_utils.py:format_date_lazy  def format_date_lazy(raw: str, *, limit: int = 10) -> str\n      3. src/time_utils.py:format_date_async  def format_date_async(raw: str, *, limit: int = 10) -> str\n      4. src/time_utils.py:format_date_batch  def format_date_batch(raw: str, *, limit: int = 10) -> str\n      5. src/time_utils.py:format_date_cached  def format_date_cached(raw: str, *, limit: int = 10) -> str\n    details: citation=src/time_utils.py:format_date  exists=true  rank=1  top_k=5  score=64.98  inventory_size=881\n0"
+    },
+    "delta_numbers": {
+      "gate_off": {
+        "new_files": 3,
+        "new_symbols": 2,
+        "extended_symbols": 0,
+        "records": 0
+      },
+      "gate_on": {
+        "new_files": 0,
+        "new_symbols": 0,
+        "extended_symbols": 1,
+        "justified_records": 1,
+        "unjustified_records": 1
+      }
+    },
+    "artifact": "assets/demo.cast (asciicast v2, 21.9s; recording script assets/demo.tape)"
+  },
+  "limitations": [
+    "v0.1 is warn-only: the hook always answers permissionDecision 'allow'; the demand rides in permissionDecisionReason. Hard blocking is out of scope.",
+    "Matching is deterministic only (normalized-name equality, rapidfuzz similarity, token-overlap fingerprints) - no embeddings, no LLM in the gate loop.",
+    "The demo drives the hook with the exact stdin payloads Claude Code emits for Write/Edit; it does not record a live Claude Code session."
+  ]
+}
