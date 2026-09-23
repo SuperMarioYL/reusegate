@@ -106,30 +106,6 @@ def _aware(moment: datetime) -> datetime:
     return moment if moment.tzinfo is not None else moment.replace(tzinfo=timezone.utc)
 
 
-def filter_records(
-    records: Iterable[JustificationRecord],
-    *,
-    since: datetime | None = None,
-    until: datetime | None = None,
-    kind: Literal["new_file", "new_symbol"] | None = None,
-    check: Literal["justified", "unjustified"] | None = None,
-) -> list[JustificationRecord]:
-    """Keep the records matching the given time window and kind/check filters."""
-    selected: list[JustificationRecord] = []
-    for record in records:
-        ts = _aware(record.ts)
-        if since is not None and ts < _aware(since):
-            continue
-        if until is not None and ts > _aware(until):
-            continue
-        if kind is not None and record.kind != kind:
-            continue
-        if check is not None and record.check != check:
-            continue
-        selected.append(record)
-    return selected
-
-
 def group_sessions(
     records: Iterable[JustificationRecord], *, max_gap: timedelta = DEFAULT_SESSION_GAP
 ) -> list[list[JustificationRecord]]:

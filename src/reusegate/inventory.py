@@ -156,9 +156,11 @@ def _python_docstring(node: Node) -> str:
     if body is None or not body.named_children:
         return ""
     statement = body.named_children[0]
-    if statement.type != "expression_statement" or not statement.named_children:
-        return ""
-    literal = statement.named_children[0]
+    # Current tree-sitter-python parses a lone docstring as a bare `string`
+    # node; older grammars wrapped it in an expression_statement. Accept both.
+    literal = statement
+    if statement.type == "expression_statement" and statement.named_children:
+        literal = statement.named_children[0]
     if literal.type != "string":
         return ""
     raw = literal.text.decode("utf-8", "replace").strip()
@@ -332,6 +334,16 @@ _SYMBOL_EXTRACTORS = {
     "tsx": _typescript_symbols,
     "go": _go_symbols,
 }
+
+
+def parse_top_level_symbols(language: str, source: bytes) -> list[tuple[str, str]]:
+    """``(name, signature)`` pairs for the top-level symbols in a source snippet.
+
+    The gate uses this on *proposed* content — before the write happens — to
+    tell brand-new symbols from edits to capabilities the inventory has.
+    """
+    tree = _parser(language).parse(source)
+    return [(symbol.name, symbol.signature) for symbol in _SYMBOL_EXTRACTORS[language](tree.root_node)]
 
 
 # --- inventory assembly ------------------------------------------------------

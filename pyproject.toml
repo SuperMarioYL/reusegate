@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "reusegate"
 version = "0.1.0"
 description = "Plan-time reuse gate for coding agents: every new file and symbol must justify itself against an existing capability inventory"
+readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
@@ -26,6 +27,9 @@ dependencies = [
     "typer>=0.12",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
 [project.urls]
 Homepage = "https://github.com/SuperMarioYL/reusegate"
 Repository = "https://github.com/SuperMarioYL/reusegate"
@@ -33,6 +37,14 @@ Issues = "https://github.com/SuperMarioYL/reusegate/issues"
 
 [project.scripts]
 reusegate = "reusegate.cli:main"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# Pragmatic set: pycodestyle, pyflakes and import order. Typer's
+# Argument/Option-in-default pattern (B008) is deliberately not selected.
+select = ["E", "F", "W", "I"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/reusegate", "tests"]
