@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-09-23
+
+### Added — m1: capability inventory
+
+- `reusegate scan` builds a symbol and file capability inventory for a repository
+  (Python, TypeScript, TSX, Go) via tree-sitter and persists it to
+  `.reusegate/inventory.json`, printing one line of capability stats.
+- `InventoryEntry` model (kind / name / path / signature / summary / fingerprint)
+  with normalized-token fingerprints; duplicate markers such as `v2` are stripped
+  so `format_date_v2` collides with `format_date`.
+- `reusegate report --inventory` prints per-directory capability counts.
+
+### Added — m2: the reuse gate and the Claude Code hook
+
+- Deterministic create-vs-extend checks in `gate.py`: nearest-candidate ranking
+  (rapidfuzz name similarity + token-fingerprint overlap) and the machine-checked
+  citation rule — a `reusegate:` header must exist in the inventory and rank
+  within the top-k nearest, otherwise the attempt is `unjustified`.
+- `reusegate install claude-code` wires the PreToolUse hook into the repo's
+  `.claude/settings.json` (idempotent, preserves unrelated settings).
+- The hook adapter (`reusegate hook claude-code`) reads the PreToolUse stdin
+  payload, gates Write / Edit / MultiEdit on supported sources, returns the
+  demand text in-band, and always answers `permissionDecision: "allow"` —
+  warn-only, v0.1 never blocks a write.
+
+### Added — m3: the justification ledger and the demo delta
+
+- Append-only JSONL ledger (`.reusegate/justifications.jsonl`): one
+  `JustificationRecord` per attempted write — target, nearest candidates, reason,
+  verdict and check details.
+- `reusegate report` renders the latest session's counts and every record;
+  `reusegate report --delta BASELINE OFF ON` renders the same-task run twice,
+  gate OFF vs gate ON, with the gate-ON ledger below the side-by-side table.
+- `assets/demo.cast` — a real asciinema recording of the full flow, with the
+  reproducible script in `assets/demo.tape` and the fixture generator in
+  `docs/make_demo_repo.py`.
+
+### Infrastructure
+
+- Packaging via hatchling (`uv tool install .`), `py.typed`, 51 pytest cases,
+  ruff lint; CI on Python 3.12 / 3.13; tag-triggered release workflow building
+  wheel + sdist with sha256 checksums.
