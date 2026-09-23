@@ -1,0 +1,217 @@
+{
+  "schema": 3,
+  "name": "ReuseGate",
+  "github": "https://github.com/SuperMarioYL/reusegate",
+  "palette": "auto",
+  "hero": {
+    "headline": {
+      "zh": "每个新文件，都要先给出可核验的复用理由",
+      "en": "Every new file must justify itself against your codebase"
+    },
+    "sub": {
+      "zh": "面向工程团队的编码智能体复用闸门：Agent 新建文件或符号前，先对照现有能力清单给理由",
+      "en": "The plan-time gate that makes your coding agent justify create-vs-extend against a capability inventory"
+    },
+    "href": "#quickstart"
+  },
+  "advantages": [
+    {
+      "title": {
+        "zh": "机器可核验，不是提示词自觉",
+        "en": "Machine-checked, not prompt-pressure"
+      },
+      "body": {
+        "zh": "Agent 必须引用清单里的现有能力，闸门核验引用存在且排名足够近，每条理由都落账可审计",
+        "en": "The agent must cite an existing capability; the gate verifies the citation exists and ranks top-k, and every justification lands in an auditable ledger"
+      }
+    }
+  ],
+  "scene": {
+    "kind": "neon-graph",
+    "fallback": "/assets/hero-dark.svg",
+    "fallbackLight": "/assets/hero-light.svg",
+    "caption": {
+      "zh": "复用闸门：在写入发生前拦截",
+      "en": "The reuse gate, before the write happens"
+    }
+  },
+  "demo": {
+    "title": {
+      "zh": "同一个任务，闸门关与开",
+      "en": "Same agent task, gate OFF vs gate ON"
+    },
+    "note": {
+      "zh": "真实录制：assets/demo.cast（录制脚本 assets/demo.tape）",
+      "en": "Really recorded: assets/demo.cast (script assets/demo.tape)"
+    },
+    "source": "https://github.com/SuperMarioYL/reusegate/blob/main/docs/demo-results.json",
+    "steps": [
+      {
+        "label": {
+          "zh": "扫描",
+          "en": "Scan"
+        },
+        "body": {
+          "zh": "为示例 10k 行 Python 仓库建能力清单",
+          "en": "Build the capability inventory for a ~10k-LOC sample repo"
+        },
+        "command": "reusegate scan",
+        "output": "reusegate: 49 files, 832 symbols (py 49) -> .reusegate/inventory.json",
+        "image": "/assets/process-light.svg",
+        "imageDark": "/assets/process-dark.svg"
+      },
+      {
+        "label": {
+          "zh": "拦截",
+          "en": "Gate"
+        },
+        "body": {
+          "zh": "Agent 新建 utils/format_date_v2.py 时，钩子在代理循环内打断并给出核验要求",
+          "en": "As the agent reaches for a new file, the hook interrupts in-band with the machine-checked demand"
+        },
+        "command": "reusegate hook claude-code  < Write event for a new file",
+        "output": "permissionDecision: allow -- cite the nearest existing capability and justify create-vs-extend",
+        "image": "/assets/process-light.svg",
+        "imageDark": "/assets/process-dark.svg"
+      },
+      {
+        "label": {
+          "zh": "对账",
+          "en": "Delta"
+        },
+        "body": {
+          "zh": "同一任务跑两遍：闸门关 3 新文件，闸门开 0 新文件 + 2 条可读理由记录",
+          "en": "Same task twice: gate OFF 3 new files; gate ON 0 new files plus 2 readable records"
+        },
+        "command": "reusegate report --delta baseline.json after_off.json after_on.json",
+        "output": "new files 3 -> 0, extended symbols 0 -> 1, justification records 0 -> 2",
+        "image": "/assets/process-light.svg",
+        "imageDark": "/assets/process-dark.svg"
+      }
+    ]
+  },
+  "quickstart": {
+    "title": {
+      "zh": "十分钟接入",
+      "en": "Up and running in ten minutes"
+    },
+    "body": {
+      "zh": "从克隆到第一次闸门事件",
+      "en": "From clone to the first gate event"
+    },
+    "steps": [
+      {
+        "title": {
+          "zh": "安装",
+          "en": "Install"
+        },
+        "code": "uv tool install ."
+      },
+      {
+        "title": {
+          "zh": "扫描",
+          "en": "Scan"
+        },
+        "code": "reusegate scan"
+      },
+      {
+        "title": {
+          "zh": "接线",
+          "en": "Wire"
+        },
+        "code": "reusegate install claude-code"
+      }
+    ]
+  },
+  "limitations": [
+    {
+      "zh": "v0.1 仅警告不阻断：闸门永远返回 allow，需求文本随 permissionDecisionReason 回传",
+      "en": "v0.1 is warn-only: the gate always answers allow; the demand rides in permissionDecisionReason"
+    },
+    {
+      "zh": "闸门只做确定性匹配，不使用大模型或向量检索",
+      "en": "Deterministic matching only; no LLM or embeddings inside the gate"
+    }
+  ],
+  "story": {
+    "intro": {
+      "title": {
+        "zh": "从一次新文件写入开始",
+        "en": "It starts with one new-file write"
+      },
+      "body": {
+        "zh": "Agent 每天都在往仓库里塞没人要求的新文件；闸门把这个决定变成一次可审计的对话。",
+        "en": "Agents keep reaching for brand-new files; the gate turns that decision into an auditable conversation."
+      }
+    },
+    "sections": [
+      {
+        "title": {
+          "zh": "架构",
+          "en": "Architecture"
+        },
+        "body": {
+          "zh": "PreToolUse 事件进闸门，闸门对着能力清单做确定性核验，再以仅警告方式回给 Agent 并落账。",
+          "en": "PreToolUse events enter the gate, which checks them deterministically against the inventory, then answers warn-only and appends the record."
+        },
+        "image": {
+          "light": "/assets/architecture-light.svg",
+          "dark": "/assets/architecture-dark.svg",
+          "alt": {
+            "zh": "ReuseGate 架构：钩子、闸门、清单、台账",
+            "en": "ReuseGate architecture: hook, gate, inventory, ledger"
+          }
+        }
+      },
+      {
+        "title": {
+          "zh": "流程",
+          "en": "Process"
+        },
+        "body": {
+          "zh": "扫描、接线、拦截、引用、报告：五个阶段，写入发生前完成核验。",
+          "en": "Scan, install, gate, cite, report: five stages, all before the write lands."
+        },
+        "image": {
+          "light": "/assets/process-light.svg",
+          "dark": "/assets/process-dark.svg",
+          "alt": {
+            "zh": "ReuseGate 五阶段流程",
+            "en": "The five ReuseGate stages"
+          }
+        }
+      },
+      {
+        "title": {
+          "zh": "集成",
+          "en": "Integration"
+        },
+        "body": {
+          "zh": "一条 CLI、一个钩子、两份产物；Python、TypeScript、Go 先行。",
+          "en": "One CLI, one hook, two artifacts; Python, TypeScript and Go first."
+        },
+        "image": {
+          "light": "/assets/integrations-light.svg",
+          "dark": "/assets/integrations-dark.svg",
+          "alt": {
+            "zh": "ReuseGate 集成面",
+            "en": "ReuseGate integration surface"
+          }
+        }
+      }
+    ],
+    "details": [
+      {
+        "title": {
+          "zh": "引用头",
+          "en": "The citation header"
+        },
+        "body": {
+          "zh": "Agent 在内容里写 `# reusegate: src/time_utils.py:format_date`，闸门核验它存在且排名前 k。",
+          "en": "The agent writes `# reusegate: src/time_utils.py:format_date`; the gate verifies it exists and ranks top-k."
+        },
+        "code": "# reusegate: src/time_utils.py:format_date"
+      }
+    ]
+  }
+}

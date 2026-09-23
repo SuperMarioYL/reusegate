@@ -1,0 +1,38 @@
+{
+  "mode": "auto",
+  "id": "56e667-6ae7bb-bff6ac-395391b366b9",
+  "identity": "https://github.com/supermarioyl/reusegate",
+  "primary": "#56e667",
+  "secondary": "#6ae7bb",
+  "highlight": "#bff6ac",
+  "dark": {
+    "bg": "#050c0d",
+    "panel": "#0c1718",
+    "code": "#0a1714",
+    "ink": "#f2fdee",
+    "muted": "#95b9ab",
+    "line": "#173c21",
+    "primary": "#56e667",
+    "secondary": "#6ae7bb",
+    "highlight": "#bff6ac",
+    "accent": "#56e667",
+    "buttonStart": "#32873c",
+    "buttonEnd": "#3c836a",
+    "buttonText": "#ffffff"
+  },
+  "light": {
+    "bg": "#f9fefa",
+    "panel": "#f7fef7",
+    "code": "#f3fdf4",
+    "ink": "#132a1e",
+    "muted": "#557b6e",
+    "line": "#cbf7d1",
+    "primary": "#31833b",
+    "secondary": "#3b8068",
+    "highlight": "#607b56",
+    "accent": "#31833b",
+    "buttonStart": "#32873c",
+    "buttonEnd": "#3c836a",
+    "buttonText": "#ffffff"
+  }
+}
