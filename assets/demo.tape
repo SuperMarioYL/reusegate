@@ -27,7 +27,8 @@ rm -rf "$DEMO_DIR"
 mkdir -p "$DEMO_DIR"
 
 say "# a sample ~10k-LOC Python repo (deterministic fixture: docs/make_demo_repo.py)"
-run "python3 \"$ROOT/docs/make_demo_repo.py\" \"$REPO\""
+cd "$ROOT"
+run "python3 docs/make_demo_repo.py \"$REPO\""
 sleep 2
 
 cd "$REPO"

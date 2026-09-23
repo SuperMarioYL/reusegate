@@ -28,7 +28,7 @@
       "hook_acceptance_cited_write": "permissionDecision: allow\nreusegate: justification accepted — `src/time_utils.py:format_date` ranks #1 within the top-5 nearest (score 64.98).",
       "hook_existing_symbol_edit": "# the accepted write lands: extend the existing module instead of a new file\n\n$ printf '%s' '{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"src/time_utils.py\",\"old_string\":\"def format_date(raw: str, *, limit: int = 10) -> str:\",\"new_string\":\"def format_date(raw: str, *, limit: int = 10, fmt: str = '%Y-%m-%d') -> str:\"}}' | reusegate hook claude-code | show_decision\npermissionDecision: allow",
       "ledger_tail_summary": "{\"kind\":\"new_file\",\"target_path\":\"utils/format_date_v2.py\",\"reason\":\"\",\"check\":\"unjustified\",\"nearest\":[\"src/time_utils.py:format_date\",\"src/time_utils.py:format_date_lazy\",\"src/time_utils.py:format_date_async\",\"src/time_utils.py:format_date_batch\",\"src/time_utils.py:format_date_cached\"]}\n{\"kind\":\"new_file\",\"target_path\":\"utils/format_date_v2.py\",\"reason\":\"src/time_utils.py:format_date\",\"check\":\"justified\",\"nearest\":[\"src/time_utils.py:format_date\",\"src/time_utils.py:format_date_lazy\",\"src/time_utils.py:format_date_async\",\"src/time_utils.py:format_date_batch\",\"src/time_utils.py:format_date_cached\"]}",
-      "report_delta": "reusegate demo delta — same agent task, gate OFF vs gate ON ────────────────────\n\n┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━┓\n┃ metric              ┃ gate OFF ┃ gate ON ┃\n┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━┩\n│ new files           │        3 │       0 │\n│ new symbols         │        2 │       0 │\n│ extended symbols    │        0 │       1 │\n│ justified records   │        0 │       1 │\n│ unjustified records │        0 │       1 │\n└─────────────────────┴──────────┴─────────┘\n\ngate OFF — new files\n  + utils/compat_shim.py\n  + utils/date_extra.py\n  + utils/format_date_v2.py\ngate OFF — new symbols\n  + utils/date_extra.py:days_between\n  + utils/format_date_v2.py:format_date\ngate ON — extended symbols\n  ~ src/time_utils.py:format_date\n──────────────────────────────── gate ON — justification ledger (2) ────────────────────────────────\n\n#1  2026-09-23T00:55:02+00:00  new_file  utils/format_date_v2.py  -> unjustified\n    reason: (none given)\n    nearest existing capabilities:\n      1. src/time_utils.py:format_date  def format_date(raw: str, *, limit: int = 10) -> str\n      2. src/time_utils.py:format_date_lazy  def format_date_lazy(raw: str, *, limit: int = 10) -> str\n      3. src/time_utils.py:format_date_async  def format_date_async(raw: str, *, limit: int = 10) -> str\n      4. src/time_utils.py:format_date_batch  def format_date_batch(raw: str, *, limit: int = 10) -> str\n      5. src/time_utils.py:format_date_cached  def format_date_cached(raw: str, *, limit: int = 10) -> str\n    details: citation=none  inventory_size=881  top_k=5  note=no reusegate: citation found in the proposed content or reason\n#2  2026-09-23T00:55:05+00:00  new_file  utils/format_date_v2.py  -> justified\n    reason: src/time_utils.py:format_date\n    nearest existing capabilities:\n      1. src/time_utils.py:format_date  def format_date(raw: str, *, limit: int = 10) -> str\n      2. src/time_utils.py:format_date_lazy  def format_date_lazy(raw: str, *, limit: int = 10) -> str\n      3. src/time_utils.py:format_date_async  def format_date_async(raw: str, *, limit: int = 10) -> str\n      4. src/time_utils.py:format_date_batch  def format_date_batch(raw: str, *, limit: int = 10) -> str\n      5. src/time_utils.py:format_date_cached  def format_date_cached(raw: str, *, limit: int = 10) -> str\n    details: citation=src/time_utils.py:format_date  exists=true  rank=1  top_k=5  score=64.98  inventory_size=881\n0"
+      "report_delta": "reusegate demo delta — same agent task, gate OFF vs gate ON ────────────────────\n\n┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━┓\n┃ metric              ┃ gate OFF ┃ gate ON ┃\n┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━┩\n│ new files           │        3 │       0 │\n│ new symbols         │        2 │       0 │\n│ extended symbols    │        0 │       1 │\n│ justified records   │        0 │       1 │\n│ unjustified records │        0 │       1 │\n└─────────────────────┴──────────┴─────────┘\n\ngate OFF — new files\n  + utils/compat_shim.py\n  + utils/date_extra.py\n  + utils/format_date_v2.py\ngate OFF — new symbols\n  + utils/date_extra.py:days_between\n  + utils/format_date_v2.py:format_date\ngate ON — extended symbols\n  ~ src/time_utils.py:format_date\n──────────────────────────────── gate ON — justification ledger (2) ────────────────────────────────\n\n#1  2026-09-23T01:24:44+00:00  new_file  utils/format_date_v2.py  -> unjustified\n    reason: (none given)\n    nearest existing capabilities:\n      1. src/time_utils.py:format_date  def format_date(raw: str, *, limit: int = 10) -> str\n      2. src/time_utils.py:format_date_lazy  def format_date_lazy(raw: str, *, limit: int = 10) -> str\n      3. src/time_utils.py:format_date_async  def format_date_async(raw: str, *, limit: int = 10) -> str\n      4. src/time_utils.py:format_date_batch  def format_date_batch(raw: str, *, limit: int = 10) -> str\n      5. src/time_utils.py:format_date_cached  def format_date_cached(raw: str, *, limit: int = 10) -> str\n    details: citation=none  inventory_size=881  top_k=5  note=no reusegate: citation found in the proposed content or reason\n#2  2026-09-23T01:24:48+00:00  new_file  utils/format_date_v2.py  -> justified\n    reason: src/time_utils.py:format_date\n    nearest existing capabilities:\n      1. src/time_utils.py:format_date  def format_date(raw: str, *, limit: int = 10) -> str\n      2. src/time_utils.py:format_date_lazy  def format_date_lazy(raw: str, *, limit: int = 10) -> str\n      3. src/time_utils.py:format_date_async  def format_date_async(raw: str, *, limit: int = 10) -> str\n      4. src/time_utils.py:format_date_batch  def format_date_batch(raw: str, *, limit: int = 10) -> str\n      5. src/time_utils.py:format_date_cached  def format_date_cached(raw: str, *, limit: int = 10) -> str\n    details: citation=src/time_utils.py:format_date  exists=true  rank=1  top_k=5  score=64.98  inventory_size=881\n0"
     },
     "delta_numbers": {
       "gate_off": {
@@ -45,11 +45,31 @@
         "unjustified_records": 1
       }
     },
-    "artifact": "assets/demo.cast (asciicast v2, 21.9s; recording script assets/demo.tape)"
+    "artifact": "assets/demo.cast (asciicast v2, 26.6s; recording script assets/demo.tape)"
   },
   "limitations": [
     "v0.1 is warn-only: the hook always answers permissionDecision 'allow'; the demand rides in permissionDecisionReason. Hard blocking is out of scope.",
     "Matching is deterministic only (normalized-name equality, rapidfuzz similarity, token-overlap fingerprints) - no embeddings, no LLM in the gate loop.",
     "The demo drives the hook with the exact stdin payloads Claude Code emits for Write/Edit; it does not record a live Claude Code session."
+  ],
+  "steps": [
+    {
+      "command": "reusegate scan",
+      "output": "reusegate: 49 files, 832 symbols (py 49) -> .reusegate/inventory.json",
+      "image": "/assets/process-light.svg",
+      "imageDark": "/assets/process-dark.svg"
+    },
+    {
+      "command": "reusegate hook claude-code  < Write event for a new file",
+      "output": "permissionDecision: allow -- cite the nearest existing capability and justify create-vs-extend",
+      "image": "/assets/process-light.svg",
+      "imageDark": "/assets/process-dark.svg"
+    },
+    {
+      "command": "reusegate report --delta baseline.json after_off.json after_on.json",
+      "output": "new files 3 -> 0, extended symbols 0 -> 1, justification records 0 -> 2",
+      "image": "/assets/process-light.svg",
+      "imageDark": "/assets/process-dark.svg"
+    }
   ]
 }
