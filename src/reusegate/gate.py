@@ -275,8 +275,10 @@ def render_demand(
     """The in-band demand an adapter returns to the agent for an unjustified write."""
     nearest = find_nearest(target, entries, k)
     noun = "file" if target.kind == "new_file" else "symbol"
+    # For a symbol the demand must name it, not just the file it would land in.
+    subject = target.path if target.kind == "new_file" else f"{target.path}:{target.name}"
     lines = [
-        f"reusegate: before creating the new {noun} `{target.path}`, cite the nearest "
+        f"reusegate: before creating the new {noun} `{subject}`, cite the nearest "
         "existing capability and justify create-vs-extend.",
         "",
         "Nearest capabilities already in this inventory:",
