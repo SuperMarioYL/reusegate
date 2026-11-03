@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "reusegate"
-version = "0.1.0"
+version = "0.2.0"
 description = "Plan-time reuse gate for coding agents: every new file and symbol must justify itself against an existing capability inventory"
 readme = "README.md"
 license = "MIT"

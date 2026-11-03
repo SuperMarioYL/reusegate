@@ -4,6 +4,31 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-11-04
+
+A fix-led release: no gate logic, matching behaviour or warn-only policy changed.
+
+### Fixed
+
+- `reusegate report --inventory` on a repo that has not been scanned yet (or whose
+  `.reusegate/inventory.json` is damaged) now prints the next step and exits 1
+  instead of dumping a `FileNotFoundError` / pydantic traceback.
+- `reusegate report --delta` with a missing or malformed snapshot now prints
+  `cannot read snapshot <path>` / `is not a reusegate inventory snapshot` and
+  exits 2, matching the command's other usage errors.
+- `reusegate scan <path>` now rejects a nonexistent path or a regular file with
+  `is not a directory` and exits 2, instead of calling it an empty repository.
+- Both README locales and the site copy no longer pin the warn-only boundary or
+  the roadmap to a stale version: v0.2.0 is listed as shipped with its real
+  contents, the threshold-tuning / optional hard-block work moves to v0.3.
+
+### Quality
+
+- The version is single-sourced: `VERSION`, `pyproject.toml`,
+  `reusegate.__version__` and the CHANGELOG head are asserted equal by
+  `tests/test_version.py`, so a release can no longer be tagged with a wheel, a
+  `--version` banner or a changelog that name a different release.
+
 ## [0.1.0] - 2026-09-23
 
 ### Added — m1: capability inventory

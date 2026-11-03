@@ -24,7 +24,6 @@ from .inventory import (
     build_inventory,
     inventory_path,
     inventory_stats,
-    load_inventory,
     write_inventory,
 )
 from .records import group_sessions, load_records
@@ -62,6 +61,13 @@ def scan(
 ) -> None:
     """Build the capability inventory and print one line of capability stats."""
     repo = path.resolve()
+    if not repo.is_dir():
+        typer.secho(
+            f"reusegate: {_display(repo)} is not a directory",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(2)
     inventory = build_inventory(repo)
     stats = inventory_stats(inventory)
     if not stats["files"]:
@@ -174,7 +180,7 @@ def report(
                 fg=typer.colors.RED,
             )
             raise typer.Exit(2)
-        base, off, on = (Inventory.model_validate_json(snapshot.read_text(encoding="utf-8")) for snapshot in snapshots)
+        base, off, on = (_load_snapshot(snapshot) for snapshot in snapshots)
         gate_on = summarize_run("gate ON", base, on, records=_latest_session(repo))
         typer.echo(render_delta(summarize_run("gate OFF", base, off), gate_on))
         return
@@ -183,7 +189,7 @@ def report(
         if baseline is not None:
             typer.secho("usage: reusegate report --inventory (no snapshot arguments)", err=True, fg=typer.colors.RED)
             raise typer.Exit(2)
-        _print_directory_counts(inventory_stats(load_inventory(repo)))
+        _print_directory_counts(inventory_stats(_load_repo_inventory(repo)))
         return
 
     if baseline is not None:
@@ -195,6 +201,37 @@ def report(
 def _latest_session(repo: Path):
     sessions = group_sessions(load_records(repo))
     return sessions[-1] if sessions else []
+
+
+def _load_repo_inventory(repo: Path) -> Inventory:
+    """The repo's own inventory; a missing or damaged one is a state problem, not a crash.
+
+    Nothing has gone wrong in the tool when a fresh clone has no ``.reusegate/`` yet, so
+    this reports the next step and exits 1 — the same fail-closed code ``scan`` uses.
+    """
+    path = inventory_path(repo)
+    shown = _display(path)
+    try:
+        return Inventory.model_validate_json(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        typer.secho(f"reusegate: no inventory at {shown} — run `reusegate scan` first", err=True, fg=typer.colors.RED)
+    except OSError as exc:
+        typer.secho(f"reusegate: cannot read {shown}: {exc.strerror or exc}", err=True, fg=typer.colors.RED)
+    except ValueError:
+        typer.secho(f"reusegate: cannot parse {shown} — re-run `reusegate scan`", err=True, fg=typer.colors.RED)
+    raise typer.Exit(1)
+
+
+def _load_snapshot(path: Path) -> Inventory:
+    """A ``--delta`` snapshot argument; an unusable path is a usage error, so exit 2."""
+    shown = _display(path)
+    try:
+        return Inventory.model_validate_json(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        typer.secho(f"reusegate: cannot read snapshot {shown}: {exc.strerror or exc}", err=True, fg=typer.colors.RED)
+    except ValueError:
+        typer.secho(f"reusegate: {shown} is not a reusegate inventory snapshot", err=True, fg=typer.colors.RED)
+    raise typer.Exit(2)
 
 
 def _print_directory_counts(stats: dict) -> None:

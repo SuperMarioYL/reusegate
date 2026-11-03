@@ -32,7 +32,7 @@ ReuseGate 把检查放进写入发生之前的那个瞬间：
 - **计划时拦截** — Claude Code 的 PreToolUse 钩子在 Write / Edit 落盘前调用闸门；
 - **机器可核验** — Agent 必须用一行 `# reusegate: 路径:符号` 引用清单里的现有能力，
   闸门核验该引用真实存在、且排名在最近候选的前 k 名之内，否则记为 `unjustified`；
-- **只警告、不阻断** — 闸门永远返回 allow（v0.1 不阻断任何写入），需求文本随决策
+- **只警告、不阻断** — 闸门永远返回 allow（当前版本不阻断任何写入），需求文本随决策
   一起回给 Agent，由 Agent 自己决定改为扩展现有模块；
 - **全程留痕** — 每次尝试（无论通过与否）都追加进 `.reusegate/justifications.jsonl`，
   变成评审时读得懂的记录。
@@ -127,7 +127,7 @@ printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"utils/format_date_v
 
 同一份 10k 行样例仓库、同一个「加日期格式化」任务跑两遍。闸门关：Agent 自由发挥，留下
 3 个新文件、2 个新符号、0 条记录。闸门开：0 个新文件，改为扩展现有符号，留下 2 条读得懂
-的理由记录。完整录制见 [`assets/demo.cast`](assets/demo.cast)（asciinema 格式，约 22 秒）：
+的理由记录。完整录制见 [`assets/demo.cast`](assets/demo.cast)（asciinema 格式，约 27 秒）：
 
 ```bash
 asciinema play assets/demo.cast    # 或直接阅读下面这段真实输出
@@ -182,7 +182,7 @@ gate ON — extended symbols
 
 边界与已知限制：
 
-- **仅警告**：v0.1 永不阻断写入；闸门返回 `allow`，需求文本放在
+- **仅警告**：当前版本不阻断写入；闸门返回 `allow`，需求文本放在
   `permissionDecisionReason` 里随决策回传；
 - **语言**：Python、TypeScript（含 TSX）、Go 的顶层函数 / 类 / 方法；
 - **清单是本地的**：`.reusegate/` 只在你的仓库里，闸门运行时无任何网络请求；
@@ -207,8 +207,10 @@ gate ON — extended symbols
 ## 路线图
 
 - [x] **v0.1** — `scan` 能力清单（py / ts / tsx / go）、`install claude-code`、
-  PreToolUse 钩子、`report` 会话 / 目录 / OFF-vs-ON 报告、51 个测试、CI
-- [ ] **v0.2** — 用真实台账调优阈值；误报率达标后引入可选的硬阻断模式
+  PreToolUse 钩子、`report` 会话 / 目录 / OFF-vs-ON 报告、测试与 CI
+- [x] **v0.2** — 输入缺失时的干净报错（`scan` / `report` 不再抛栈）、版本面单一来源
+  并由回归测试锁定、双语 README 与站点文案对齐实际发布
+- [ ] **v0.3** — 用真实台账调优阈值；误报率达标后引入可选的硬阻断模式
 - [ ] **更多入口** — Cursor / Gemini CLI 适配器、git hook、CI 模式
 - [ ] **团队版** — 多仓库台账聚合、组织级复用看板、CI 策略（见下）
 
@@ -234,8 +236,9 @@ uv venv && uv pip install -e .[dev]
 .venv/bin/ruff check src tests   # lint
 ```
 
-发布流程：更新 `VERSION` 与 `CHANGELOG.md`，打 `vX.Y.Z` 标签推送，Release 工作流会把
-wheel + sdist 构建进 `dist/` 并附 sha256 校验和。
+发布流程：把 `VERSION`、`pyproject.toml`、`src/reusegate/__init__.py` 与
+`CHANGELOG.md` 一起更新（`tests/test_version.py` 会强制它们一致），打 `vX.Y.Z` 标签推送，
+Release 工作流会把 wheel + sdist 构建进 `dist/` 并附 sha256 校验和。
 
 ## 许可证
 

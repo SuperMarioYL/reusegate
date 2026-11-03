@@ -501,6 +501,16 @@ def test_cli_scan_without_sources_fails_closed(tmp_path, monkeypatch):
     assert result.exit_code == 1
 
 
+def test_cli_scan_rejects_a_path_that_is_not_a_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / "single.py"
+    source.write_text("x = 1\n", encoding="utf-8")
+    for target in (str(tmp_path / "missing"), str(source)):
+        result = runner.invoke(app, ["scan", target])
+        assert result.exit_code == 2
+        assert "is not a directory" in result.output
+
+
 def test_cli_install_wires_and_is_idempotent(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     first = runner.invoke(app, ["install", "claude-code"])
@@ -616,6 +626,42 @@ def test_cli_report_usage_errors(tmp_path, monkeypatch):
     assert runner.invoke(app, ["report", "a.json"]).exit_code == 2
 
 
+def test_cli_report_without_an_inventory_reports_the_next_step(tmp_path, monkeypatch):
+    """A fresh clone is the normal pre-scan state: a message and exit 1, never a traceback."""
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["report", "--inventory"])
+    assert result.exit_code == 1
+    assert "run `reusegate scan` first" in result.output
+    assert "Traceback" not in result.output
+
+    inventory = tmp_path / ".reusegate" / "inventory.json"
+    inventory.parent.mkdir()
+    inventory.write_text("{not json", encoding="utf-8")
+    corrupt = runner.invoke(app, ["report", "--inventory"])
+    assert corrupt.exit_code == 1
+    assert "cannot parse" in corrupt.output
+    assert "run `reusegate scan`" in corrupt.output
+    assert "Traceback" not in corrupt.output
+
+
+def test_cli_report_delta_rejects_unreadable_snapshots(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    seeded_repo(tmp_path)
+    inventory = tmp_path / ".reusegate" / "inventory.json"
+    bogus = tmp_path / "bogus.json"
+    bogus.write_text("{not json", encoding="utf-8")
+
+    missing = runner.invoke(app, ["report", "--delta", "nope.json", str(inventory), str(inventory)])
+    assert missing.exit_code == 2
+    assert "cannot read snapshot" in missing.output
+    assert "Traceback" not in missing.output
+
+    malformed = runner.invoke(app, ["report", "--delta", str(bogus), str(inventory), str(inventory)])
+    assert malformed.exit_code == 2
+    assert "is not a reusegate inventory snapshot" in malformed.output
+    assert "Traceback" not in malformed.output
+
+
 def test_cli_hook_end_to_end(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     seeded_repo(tmp_path)
@@ -635,9 +681,3 @@ def test_cli_hook_end_to_end(tmp_path, monkeypatch):
 
     bad = runner.invoke(app, ["hook", "other-agent"], input="{}")
     assert bad.exit_code == 2
-
-
-def test_cli_version():
-    result = runner.invoke(app, ["--version"])
-    assert result.exit_code == 0
-    assert "0.1.0" in result.output

@@ -125,8 +125,8 @@
   },
   "limitations": [
     {
-      "zh": "v0.1 仅警告不阻断：闸门永远返回 allow，需求文本随 permissionDecisionReason 回传",
-      "en": "v0.1 is warn-only: the gate always answers allow; the demand rides in permissionDecisionReason"
+      "zh": "当前版本仅警告不阻断：闸门永远返回 allow，需求文本随 permissionDecisionReason 回传",
+      "en": "The current release is warn-only: the gate always answers allow; the demand rides in permissionDecisionReason"
     },
     {
       "zh": "闸门只做确定性匹配，不使用大模型或向量检索",

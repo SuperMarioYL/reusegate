@@ -27,7 +27,7 @@ ReuseGate puts the check at the moment before the write happens:
 
 - **Plan-time interception** — a Claude Code PreToolUse hook invokes the gate before Write / Edit lands;
 - **Machine-checked** — the agent must cite an existing capability with a one-line `# reusegate: path:symbol` header; the gate verifies the citation exists in the inventory and ranks within the top-k nearest candidates, otherwise the attempt is recorded as `unjustified`;
-- **Warn-only** — the gate always answers allow (v0.1 never blocks a write); the demand rides back to the agent with the decision, and the agent decides to extend the existing module instead;
+- **Warn-only** — the gate always answers allow (the current release never blocks a write); the demand rides back to the agent with the decision, and the agent decides to extend the existing module instead;
 - **Everything on the record** — every attempt, justified or not, is appended to `.reusegate/justifications.jsonl`, a ledger a reviewer can actually read.
 
 Matching is fully deterministic: normalized-name equality, rapidfuzz similarity and token-fingerprint overlap. No LLM, no embeddings, no network calls inside the gate — explainable, reproducible, tunable.
@@ -112,7 +112,7 @@ printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"utils/format_date_v
 
 ## Demo: same task, gate OFF vs gate ON
 
-The same 10k-LOC sample repo, the same "add a date-formatting helper" task, run twice. Gate OFF: the agent improvises freely — 3 new files, 2 new symbols, 0 records. Gate ON: 0 new files, it extends the existing symbol instead, and 2 readable justification records. Full recording: [`assets/demo.cast`](assets/demo.cast) (asciinema, ~22 seconds):
+The same 10k-LOC sample repo, the same "add a date-formatting helper" task, run twice. Gate OFF: the agent improvises freely — 3 new files, 2 new symbols, 0 records. Gate ON: 0 new files, it extends the existing symbol instead, and 2 readable justification records. Full recording: [`assets/demo.cast`](assets/demo.cast) (asciinema, ~27 seconds):
 
 ```bash
 asciinema play assets/demo.cast    # or just read the real output below
@@ -163,7 +163,7 @@ There are exactly three matching signals, all deterministic: normalized token eq
 
 Boundaries and known limitations:
 
-- **Warn-only**: v0.1 never blocks a write; the gate answers `allow` and carries the demand in `permissionDecisionReason`;
+- **Warn-only**: the current release never blocks a write; the gate answers `allow` and carries the demand in `permissionDecisionReason`;
 - **Languages**: top-level functions, classes and methods in Python, TypeScript (incl. TSX) and Go;
 - **The inventory is local**: `.reusegate/` lives in your repo; the gate makes no network requests at run time;
 - **The inventory goes stale**: after major refactors, run `reusegate scan` again (sub-second).
@@ -186,8 +186,9 @@ This is not "another duplicate finder": duplicate detectors answer "where is the
 
 ## Roadmap
 
-- [x] **v0.1** — `scan` capability inventory (py / ts / tsx / go), `install claude-code`, the PreToolUse hook, `report` session / per-directory / OFF-vs-ON views, 51 tests, CI
-- [ ] **v0.2** — tune thresholds against real ledgers; introduce an optional hard-block mode once the false-gate rate earns it
+- [x] **v0.1** — `scan` capability inventory (py / ts / tsx / go), `install claude-code`, the PreToolUse hook, `report` session / per-directory / OFF-vs-ON views, tests and CI
+- [x] **v0.2** — clean errors when inputs are missing (`scan` / `report` no longer traceback), a single-sourced version locked by a regression test, and README / site copy aligned with the shipped release
+- [ ] **v0.3** — tune thresholds against real ledgers; introduce an optional hard-block mode once the false-gate rate earns it
 - [ ] **More surfaces** — Cursor / Gemini CLI adapters, git hooks, a CI mode
 - [ ] **Team plan** — multi-repo ledger aggregation, an org reuse dashboard, CI policies (see below)
 
@@ -209,7 +210,7 @@ uv venv && uv pip install -e .[dev]
 .venv/bin/ruff check src tests   # lint
 ```
 
-Release flow: bump `VERSION` and `CHANGELOG.md`, push a `vX.Y.Z` tag, and the release workflow builds the wheel + sdist into `dist/` with sha256 checksums.
+Release flow: bump `VERSION`, `pyproject.toml`, `src/reusegate/__init__.py` and `CHANGELOG.md` together (`tests/test_version.py` enforces that they agree), push a `vX.Y.Z` tag, and the release workflow builds the wheel + sdist into `dist/` with sha256 checksums.
 
 ## License
 
