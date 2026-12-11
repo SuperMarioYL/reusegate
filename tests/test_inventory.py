@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from reusegate.gate import resolve_citation
 from reusegate.inventory import (
     Inventory,
     InventoryEntry,
@@ -69,6 +70,30 @@ func RenderName(w io.Writer, name string) error {
 func (s *Store) Get(key string) (string, error) {
     return "", nil
 }
+"""
+
+GO_TYPE_SOURCE = """\
+package store
+
+type Store struct{ mu sync.Mutex }
+
+type ID string
+
+type Handler interface {
+    Get(key string) (string, error)
+}
+
+const defaultTTL = 30
+
+func NewStore() *Store { return &Store{} }
+"""
+
+TS_TYPE_SOURCE = """\
+export interface User { id: string; name: string }
+export interface Admin extends User { role: string }
+export type ID = string;
+export enum Role { Admin = "admin", User = "user" }
+export function parseIso(raw: string): Date { return new Date(raw); }
 """
 
 
@@ -157,6 +182,35 @@ def test_build_inventory_extracts_typescript_and_go_symbols(tmp_path):
     go_symbols = symbols_of(inventory, "src/store.go")
     assert set(go_symbols) == {"RenderName", "Store.Get"}
     assert go_symbols["Store.Get"].signature == "func (s *Store) Get(key string) (string, error)"
+
+
+def test_build_inventory_extracts_go_type_and_const_declarations(tmp_path):
+    """Types and consts are capabilities an agent extends, so they must be citable."""
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "store.go").write_text(GO_TYPE_SOURCE, encoding="utf-8")
+
+    inventory = build_inventory(tmp_path)
+    found = symbols_of(inventory, "src/store.go")
+    assert {"Store", "ID", "Handler", "defaultTTL", "NewStore"} <= set(found)
+    assert found["Store"].signature == "type Store struct"
+    assert found["ID"].signature == "type ID string"
+    assert found["Handler"].signature == "type Handler interface"
+    assert found["defaultTTL"].signature == "const defaultTTL = 30"
+    assert resolve_citation("src/store.go:Store", inventory.entries) is not None
+
+
+def test_build_inventory_extracts_typescript_type_declarations(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "types.ts").write_text(TS_TYPE_SOURCE, encoding="utf-8")
+
+    inventory = build_inventory(tmp_path)
+    found = symbols_of(inventory, "src/types.ts")
+    assert {"User", "Admin", "ID", "Role", "parseIso"} <= set(found)
+    assert found["User"].signature == "interface User"
+    assert found["Admin"].signature == "interface Admin extends User"
+    assert found["ID"].signature == "type ID"
+    assert found["Role"].signature == "enum Role"
+    assert resolve_citation("src/types.ts:User", inventory.entries) is not None
 
 
 def test_build_inventory_records_one_file_entry_per_source(tmp_path):

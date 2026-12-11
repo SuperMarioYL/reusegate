@@ -154,17 +154,19 @@ To reproduce: `python3 docs/make_demo_repo.py <dir>` generates the sample repo, 
 
 Four deterministic rules decide every attempt — nothing is taken on faith:
 
-1. No citation → `unjustified` (no `reusegate:` line found in the proposed content);
+1. No citation → `unjustified` (no `reusegate:` line found in the text this write adds);
 2. Citation not in the inventory → `unjustified` (no such path or symbol);
 3. Citation exists but ranks below the top-k → `unjustified` (the cited capability is not near what is being written);
 4. Citation exists and ranks within the top k (default k=5) → `justified`.
+
+When editing an existing file the gate reads only the text the write introduces: a `reusegate:` header left behind by an earlier edit does not vouch for a new symbol.
 
 There are exactly three matching signals, all deterministic: normalized token equality (`format_date_v2` and `format_date` share a token set because duplicate markers like `v2` are stripped), rapidfuzz name similarity, and Jaccard overlap of name + signature token fingerprints. v0.1's goal is precisely to measure the false-gate rate first: every `unjustified` record in the ledger can be reviewed by a human, which is what later threshold tuning will be based on.
 
 Boundaries and known limitations:
 
 - **Warn-only**: the current release never blocks a write; the gate answers `allow` and carries the demand in `permissionDecisionReason`;
-- **Languages**: top-level functions, classes and methods in Python, TypeScript (incl. TSX) and Go;
+- **Languages**: top-level functions, classes and methods in Python, TypeScript (incl. TSX) and Go; Go `type` (struct / interface / named / generic) and `const`, plus TypeScript `interface` / `type` / `enum`, are citable inventory entries too;
 - **The inventory is local**: `.reusegate/` lives in your repo; the gate makes no network requests at run time;
 - **The inventory goes stale**: after major refactors, run `reusegate scan` again (sub-second).
 
@@ -188,7 +190,8 @@ This is not "another duplicate finder": duplicate detectors answer "where is the
 
 - [x] **v0.1** — `scan` capability inventory (py / ts / tsx / go), `install claude-code`, the PreToolUse hook, `report` session / per-directory / OFF-vs-ON views, tests and CI
 - [x] **v0.2** — clean errors when inputs are missing (`scan` / `report` no longer traceback), a single-sourced version locked by a regression test, and README / site copy aligned with the shipped release
-- [ ] **v0.3** — tune thresholds against real ledgers; introduce an optional hard-block mode once the false-gate rate earns it
+- [x] **v0.3** — inventory covers Go `type` / `const` and TS `interface` / `type` / `enum`; a citation inherited from earlier file text no longer justifies a new symbol; a damaged inventory says so on stderr; `install` corrects a stale matcher
+- [ ] **v0.4** — tune thresholds against real ledgers (a minimum-score gate); introduce an optional hard-block mode once the false-gate rate earns it
 - [ ] **More surfaces** — Cursor / Gemini CLI adapters, git hooks, a CI mode
 - [ ] **Team plan** — multi-repo ledger aggregation, an org reuse dashboard, CI policies (see below)
 

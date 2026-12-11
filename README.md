@@ -170,10 +170,13 @@ gate ON — extended symbols
 
 一次写入能否通过，由四条确定性规则决定，没有自由发挥的空间：
 
-1. 没有引用 → `unjustified`（内容里找不到 `reusegate:` 引用行）；
+1. 没有引用 → `unjustified`（本次写入的内容里找不到 `reusegate:` 引用行）；
 2. 引用不存在 → `unjustified`（清单里没有那个路径或符号）；
 3. 引用存在但排名在 top-k 之外 → `unjustified`（所引能力与要写的东西并不相近）；
 4. 引用存在且排名在前 k（默认 k=5）→ `justified`。
+
+编辑已有文件时，闸门只检查本次写入新增的文本：早先某次写入留在文件里的 `reusegate:`
+引用头，不会替这次的新符号背书。
 
 匹配信号只有三个，全部确定性：归一化 token 等价（`format_date_v2` 与 `format_date`
 的 token 集合相同，因为 `v2` 这类重复标记会被剥掉）、rapidfuzz 名称相似度、
@@ -184,7 +187,9 @@ gate ON — extended symbols
 
 - **仅警告**：当前版本不阻断写入；闸门返回 `allow`，需求文本放在
   `permissionDecisionReason` 里随决策回传；
-- **语言**：Python、TypeScript（含 TSX）、Go 的顶层函数 / 类 / 方法；
+- **语言**：Python、TypeScript（含 TSX）、Go 的顶层函数 / 类 / 方法；Go 的
+  `type`（struct / interface / 命名类型 / 泛型）与 `const`，以及 TypeScript 的
+  `interface` / `type` / `enum` 也作为可引用能力进入清单；
 - **清单是本地的**：`.reusegate/` 只在你的仓库里，闸门运行时无任何网络请求；
 - **清单会过期**：代码大改后重新 `reusegate scan` 即可（亚秒级）。
 
@@ -210,7 +215,10 @@ gate ON — extended symbols
   PreToolUse 钩子、`report` 会话 / 目录 / OFF-vs-ON 报告、测试与 CI
 - [x] **v0.2** — 输入缺失时的干净报错（`scan` / `report` 不再抛栈）、版本面单一来源
   并由回归测试锁定、双语 README 与站点文案对齐实际发布
-- [ ] **v0.3** — 用真实台账调优阈值；误报率达标后引入可选的硬阻断模式
+- [x] **v0.3** — 清单覆盖 Go `type` / `const` 与 TS `interface` / `type` / `enum`；
+  早先写入留下的引用头不再替新符号背书；损坏的清单会在 stderr 报警；`install` 修正
+  旧 matcher
+- [ ] **v0.4** — 用真实台账调优阈值（最小分值门槛）；误报率达标后引入可选的硬阻断模式
 - [ ] **更多入口** — Cursor / Gemini CLI 适配器、git hook、CI 模式
 - [ ] **团队版** — 多仓库台账聚合、组织级复用看板、CI 策略（见下）
 

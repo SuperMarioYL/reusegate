@@ -280,6 +280,27 @@ def _ts_const_functions(node: Node) -> list[_Symbol]:
     return symbols
 
 
+_TS_TYPE_DECLARATIONS = {
+    "interface_declaration": "interface",
+    "type_alias_declaration": "type",
+    "enum_declaration": "enum",
+}
+
+
+def _ts_type_declaration(node: Node) -> _Symbol:
+    """``interface Foo``, ``type Id = ...``, ``enum Role`` as capability symbols."""
+    kind = _TS_TYPE_DECLARATIONS[node.type]
+    name = _collapse(node.child_by_field_name("name"))
+    type_params = _collapse(node.child_by_field_name("type_parameters"))
+    signature = f"{kind} {name}{type_params}"
+    if kind == "interface":
+        for child in node.children:
+            if child.type == "extends_type_clause":
+                signature += f" {_collapse(child)}"
+                break
+    return _Symbol(name, signature, "")
+
+
 def _typescript_symbols(root: Node) -> list[_Symbol]:
     symbols: list[_Symbol] = []
     for child in root.named_children:
@@ -289,6 +310,8 @@ def _typescript_symbols(root: Node) -> list[_Symbol]:
         elif node.type == "class_declaration":
             symbols.append(_ts_class(node))
             symbols.extend(_ts_methods(node))
+        elif node.type in _TS_TYPE_DECLARATIONS:
+            symbols.append(_ts_type_declaration(node))
         elif node.type in ("lexical_declaration", "variable_declaration"):
             symbols.extend(_ts_const_functions(node))
     return symbols
@@ -318,6 +341,55 @@ def _go_method(node: Node) -> _Symbol:
     return _Symbol(f"{recv_type}.{name}" if recv_type else name, signature, "")
 
 
+def _go_type_declaration(node: Node) -> list[_Symbol]:
+    """Go ``type`` declarations: structs, interfaces, named types, generics.
+
+    A type is the capability an agent most often extends (add a method, a
+    field, an enum value), so it must be citable, not just its methods.
+    """
+    symbols: list[_Symbol] = []
+    for spec in node.named_children:
+        if spec.type != "type_spec":
+            continue
+        name = _collapse(spec.child_by_field_name("name"))
+        if not name:
+            continue
+        type_params = _collapse(spec.child_by_field_name("type_parameters"))
+        signature = f"type {name}{type_params}"
+        body = spec.child_by_field_name("type")
+        if body is not None:
+            if body.type == "struct_type":
+                signature += " struct"
+            elif body.type == "interface_type":
+                signature += " interface"
+            else:
+                kind_text = _truncate(_collapse(body))
+                if kind_text:
+                    signature += f" {kind_text}"
+        symbols.append(_Symbol(name, signature, ""))
+    return symbols
+
+
+def _go_const_declaration(node: Node) -> list[_Symbol]:
+    """Go ``const`` declarations, one symbol per ``const_spec``.
+
+    The grammar exposes the first name of a multi-name ``const a, b = ...``
+    through the ``name`` field; that name is registered, which is the common
+    single-name case.
+    """
+    symbols: list[_Symbol] = []
+    for spec in node.named_children:
+        if spec.type != "const_spec":
+            continue
+        name = _collapse(spec.child_by_field_name("name"))
+        if not name:
+            continue
+        value = _truncate(_collapse(spec.child_by_field_name("value")))
+        signature = f"const {name}" + (f" = {value}" if value else "")
+        symbols.append(_Symbol(name, signature, ""))
+    return symbols
+
+
 def _go_symbols(root: Node) -> list[_Symbol]:
     symbols: list[_Symbol] = []
     for node in root.named_children:
@@ -325,6 +397,10 @@ def _go_symbols(root: Node) -> list[_Symbol]:
             symbols.append(_go_function(node))
         elif node.type == "method_declaration":
             symbols.append(_go_method(node))
+        elif node.type == "type_declaration":
+            symbols.extend(_go_type_declaration(node))
+        elif node.type == "const_declaration":
+            symbols.extend(_go_const_declaration(node))
     return symbols
 
 

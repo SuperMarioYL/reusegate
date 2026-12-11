@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-12
+
+A fix-led release: no command was added and the warn-only policy is unchanged.
+
+### Fixed
+
+- The capability inventory now indexes the kinds an agent actually extends:
+  Go `type` declarations (struct, interface, named and generic types) and `const`
+  declarations, plus TypeScript `interface`, `type` alias and `enum` declarations.
+  Citing `store.go:Store` or `types.ts:User` now resolves and is machine-checked
+  instead of being recorded as "not in the inventory".
+- A `reusegate:` header inherited from the file's earlier text no longer justifies
+  a brand-new symbol. For edits to an existing file the adapter checks only the
+  text the write introduces, so a citation must come from the current write.
+- A damaged `.reusegate/inventory.json` is now reported on stderr
+  (`cannot read … — run reusegate scan first`) instead of silently disabling the
+  gate behind a bare allow.
+- `reusegate install claude-code` wires the matcher `Edit|Write|MultiEdit`
+  (`NotebookEdit` was never gated and `.ipynb` is not a supported source), and it
+  now corrects the matcher on an existing install instead of reporting "already
+  wired" forever.
+
 ## [0.2.0] - 2026-11-04
 
 A fix-led release: no gate logic, matching behaviour or warn-only policy changed.

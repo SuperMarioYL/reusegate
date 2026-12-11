@@ -423,6 +423,85 @@ def test_hook_edit_of_existing_symbol_records_nothing(tmp_path):
     assert load_records(tmp_path) == []
 
 
+STALE_HEADER_SOURCE = '''\
+"""Date helpers."""
+# reusegate: src/text.py:slugify
+
+
+def format_date(raw: str) -> str:
+    """Format a date."""
+
+
+def today() -> str:
+    """Today."""
+'''
+
+
+def stale_header_repo(tmp_path):
+    """A repo whose file already carries a citation from an earlier justified edit."""
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "time_utils.py").write_text(STALE_HEADER_SOURCE, encoding="utf-8")
+    (tmp_path / "src" / "text.py").write_text('def slugify(raw: str) -> str:\n    """Slug."""\n', encoding="utf-8")
+    write_inventory(tmp_path, build_inventory(tmp_path))
+
+
+def test_hook_inherited_citation_does_not_justify_a_new_symbol(tmp_path):
+    """A header left by an earlier edit is not a claim about this write."""
+    stale_header_repo(tmp_path)
+    output = hook({
+        "tool_name": "Edit",
+        "tool_input": {
+            "file_path": str(tmp_path / "src" / "time_utils.py"),
+            "old_string": "def today() -> str:",
+            "new_string": "def parse_scim_token(raw: str) -> dict:\n    ...\n\n\ndef today() -> str:",
+        },
+    }, tmp_path)
+    assert decision_of(output) == "allow"
+    (record,) = load_records(tmp_path)
+    assert record.kind == "new_symbol"
+    assert record.check == "unjustified"
+    assert record.check_details["citation"] is None
+    assert "cite the nearest existing capability" in reason_of(output)
+
+
+def test_hook_citation_added_by_the_edit_still_justifies(tmp_path):
+    """The fix must not reject a citation the write actually introduces."""
+    stale_header_repo(tmp_path)
+    hook({
+        "tool_name": "Edit",
+        "tool_input": {
+            "file_path": str(tmp_path / "src" / "time_utils.py"),
+            "old_string": "def today() -> str:",
+            "new_string": (
+                "# reusegate: src/time_utils.py:format_date\n"
+                "def parse_scim_token(raw: str) -> dict:\n    ...\n\n\ndef today() -> str:"
+            ),
+        },
+    }, tmp_path)
+    (record,) = load_records(tmp_path)
+    assert record.check == "justified"
+    assert record.check_details["citation"] == "src/time_utils.py:format_date"
+
+
+def test_hook_reports_a_corrupt_inventory_on_stderr(tmp_path, capsys):
+    """A damaged inventory must not look like a quiet gate."""
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "app.py").write_text("def run(): ...\n", encoding="utf-8")
+    inventory = tmp_path / ".reusegate" / "inventory.json"
+    inventory.parent.mkdir()
+    inventory.write_text("{not json", encoding="utf-8")
+
+    output = hook({
+        "tool_name": "Write",
+        "tool_input": {"file_path": str(tmp_path / "src" / "new.py"), "content": "def f(): ..."},
+    }, tmp_path)
+    assert decision_of(output) == "allow"
+    err = capsys.readouterr().err
+    assert "cannot read" in err
+    assert "reusegate scan" in err
+    assert load_records(tmp_path) == []
+
+
 def test_hook_multiedit_applies_all_patches(tmp_path):
     seeded_repo(tmp_path)
     output = hook({
@@ -445,7 +524,7 @@ def test_hook_steps_aside_outside_its_contract(tmp_path):
     seeded_repo(tmp_path)
     # Non-gated tool.
     assert decision_of(hook({"tool_name": "Bash", "tool_input": {}}, tmp_path)) == "allow"
-    # NotebookEdit is wired by the matcher but carries no source content.
+    # A notebook edit is not gated: .ipynb is not a supported source suffix.
     assert decision_of(hook({"tool_name": "NotebookEdit", "tool_input": {}}, tmp_path)) == "allow"
     # Path outside the repo.
     assert decision_of(hook({
@@ -517,7 +596,7 @@ def test_cli_install_wires_and_is_idempotent(tmp_path, monkeypatch):
     assert first.exit_code == 0
     settings = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
     (matcher_block,) = settings["hooks"]["PreToolUse"]
-    assert matcher_block["matcher"] == "Edit|Write|MultiEdit|NotebookEdit"
+    assert matcher_block["matcher"] == "Edit|Write|MultiEdit"
     (hook_entry,) = matcher_block["hooks"]
     assert hook_entry == {"type": "command", "command": "reusegate hook claude-code"}
     assert "run `reusegate scan` first" in first.output  # the tip when no inventory exists
@@ -527,6 +606,35 @@ def test_cli_install_wires_and_is_idempotent(tmp_path, monkeypatch):
     assert "already wired" in second.output
     settings_again = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert len(settings_again["hooks"]["PreToolUse"]) == 1
+
+
+def test_cli_install_corrects_a_stale_matcher(tmp_path, monkeypatch):
+    """An existing install must receive a corrected matcher, not 'already wired'."""
+    monkeypatch.chdir(tmp_path)
+    settings_path = tmp_path / ".claude" / "settings.json"
+    settings_path.parent.mkdir()
+    settings_path.write_text(
+        json.dumps({
+            "hooks": {
+                "PreToolUse": [{
+                    "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+                    "hooks": [{"type": "command", "command": "reusegate hook claude-code"}],
+                }]
+            }
+        }),
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(app, ["install", "claude-code"])
+    assert result.exit_code == 0
+    assert "matcher updated" in result.output
+    (block,) = json.loads(settings_path.read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
+    assert block["matcher"] == "Edit|Write|MultiEdit"
+    assert block["hooks"] == [{"type": "command", "command": "reusegate hook claude-code"}]
+
+    again = runner.invoke(app, ["install", "claude-code"])
+    assert again.exit_code == 0
+    assert "already wired" in again.output
 
 
 def test_cli_install_preserves_existing_settings(tmp_path, monkeypatch):

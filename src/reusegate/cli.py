@@ -31,7 +31,7 @@ from .report import render_delta, render_report, summarize_run
 
 app = typer.Typer(add_completion=False, no_args_is_help=True, help="Plan-time reuse gate for coding agents.")
 
-CLAUDE_HOOK_MATCHER = "Edit|Write|MultiEdit|NotebookEdit"
+CLAUDE_HOOK_MATCHER = "Edit|Write|MultiEdit"
 CLAUDE_HOOK_COMMAND = "reusegate hook claude-code"
 SUPPORTED_ADAPTERS = ("claude-code",)
 
@@ -96,16 +96,24 @@ def install(
     settings = _read_settings(settings_path)
     pretool = _pretool_list(settings)
 
-    already = any(
-        isinstance(block, dict)
+    wired = [
+        block
+        for block in pretool
+        if isinstance(block, dict)
         and any(
             isinstance(hook, dict) and hook.get("command") == CLAUDE_HOOK_COMMAND
             for hook in block.get("hooks", [])
         )
-        for block in pretool
-    )
-    if already:
+    ]
+    if wired and all(block.get("matcher") == CLAUDE_HOOK_MATCHER for block in wired):
         typer.echo(f"reusegate: PreToolUse hook already wired in {_display(settings_path)}")
+    elif wired:
+        # An earlier install pinned a different matcher. Keying idempotency on the
+        # command alone would leave that drift in place forever, so correct it.
+        for block in wired:
+            block["matcher"] = CLAUDE_HOOK_MATCHER
+        _write_settings(settings_path, settings)
+        typer.echo(f"reusegate: PreToolUse hook matcher updated in {_display(settings_path)}")
     else:
         pretool.append(
             {
@@ -113,14 +121,20 @@ def install(
                 "hooks": [{"type": "command", "command": CLAUDE_HOOK_COMMAND}],
             }
         )
-        settings_path.parent.mkdir(parents=True, exist_ok=True)
-        settings_path.write_text(
-            json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
+        _write_settings(settings_path, settings)
         typer.echo(f"reusegate: PreToolUse hook wired in {_display(settings_path)}")
 
     if not inventory_path(Path.cwd()).exists():
         typer.echo("tip: run `reusegate scan` first so the gate has an inventory to check against")
+
+
+def _write_settings(settings_path: Path, settings: dict) -> None:
+    """Persist settings atomically enough for a one-shot CLI: pretty JSON, one trailing newline."""
+    settings_path.parent.mkdir(parents=True, exist_ok=True)
+    settings_path.write_text(
+        json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
 
 def _read_settings(settings_path: Path) -> dict:
     """Existing settings as a dict, {} when absent; refuse to clobber unreadable files."""

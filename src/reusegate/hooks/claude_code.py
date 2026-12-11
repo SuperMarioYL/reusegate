@@ -23,6 +23,7 @@ payloads) answers a bare allow so the agent loop is never disturbed.
 
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -84,21 +85,31 @@ def _handle(payload: dict[str, Any], root: Path) -> dict[str, Any]:
     path = _repo_relative(root, tool_input.get("file_path"))
     if path is None or path.suffix not in LANGUAGE_BY_SUFFIX:
         return allow()
-    if not inventory_path(root).exists():
+    inventory_file = inventory_path(root)
+    if not inventory_file.exists():
         # Nothing to diff against until `reusegate scan` has run.
         return allow()
-    inventory = load_inventory(root)
+    try:
+        inventory = load_inventory(root)
+    except (OSError, ValueError) as exc:
+        # A damaged inventory must not look like "gate on, nothing to flag": say
+        # so on stderr, then keep the warn-only allow so the agent loop survives.
+        print(
+            f"reusegate: cannot read {inventory_file} ({exc}) — run `reusegate scan` first",
+            file=sys.stderr,
+        )
+        return allow()
 
     # `path` is repo-relative; every disk access must go through the repo root,
     # because the hook process's cwd is not guaranteed to be the repo.
     disk_path = root / path
-    content = _proposed_content(disk_path, tool_input)
+    content, current = _proposed_content(disk_path, tool_input)
     if content is None:
         return allow()
 
     if not disk_path.exists():
         return _gate_new_file(root, path, content, inventory)
-    return _gate_existing_file(root, path, content, inventory, LANGUAGE_BY_SUFFIX[path.suffix], disk_path)
+    return _gate_existing_file(root, path, content, current, inventory, LANGUAGE_BY_SUFFIX[path.suffix], disk_path)
 
 
 # --- payload helpers -----------------------------------------------------------
@@ -118,22 +129,27 @@ def _repo_relative(root: Path, file_path: Any) -> Path | None:
     return Path(relative.as_posix())
 
 
-def _proposed_content(target: Path, tool_input: dict[str, Any]) -> str | None:
-    """The file text this write would produce, or None when it cannot be known.
+def _proposed_content(target: Path, tool_input: dict[str, Any]) -> tuple[str | None, str | None]:
+    """``(the text this write would produce, the file's current text)``.
 
-    Write carries the whole file. Edit/MultiEdit only carry patches, so the
-    replacements are applied to the current file text in memory; a patch that
-    does not apply means the write itself will fail, so the gate steps aside.
+    The second value is ``None`` when the current text cannot be read (a new
+    file, or an unreadable one). Write carries the whole file; Edit/MultiEdit
+    only carry patches, so the replacements are applied to the current file text
+    in memory; a patch that does not apply means the write itself will fail, so
+    the gate steps aside.
     """
     content = tool_input.get("content")
     if isinstance(content, str):
-        return content
+        try:
+            return content, target.read_text(encoding="utf-8")
+        except OSError:
+            return content, None
 
     current: str | None = None
     try:
         current = target.read_text(encoding="utf-8")
     except OSError:
-        return None
+        return None, None
 
     patches: list[tuple[str, str]] = []
     if "old_string" in tool_input or "new_string" in tool_input:
@@ -148,12 +164,29 @@ def _proposed_content(target: Path, tool_input: dict[str, Any]) -> str | None:
             if isinstance(old, str) and isinstance(new, str):
                 patches.append((old, new))
     if not patches:
-        return None
+        return None, current
 
     text = current
     for old, new in patches:
         text = text.replace(old, new, 1)
-    return text
+    return text, current
+
+
+def _added_text(current: str, proposed: str) -> str:
+    """The lines this write introduces, not the ones it inherits.
+
+    A ``reusegate:`` header left by an earlier justified edit is still a line of
+    the file, but it is not a claim the agent makes in *this* write. Diffing the
+    lines keeps an inherited header from justifying a brand-new symbol.
+    """
+    remaining = Counter(current.splitlines())
+    added: list[str] = []
+    for line in proposed.splitlines():
+        if remaining[line] > 0:
+            remaining[line] -= 1
+        elif line.strip():
+            added.append(line)
+    return "\n".join(added)
 
 
 # --- gate events -----------------------------------------------------------------
@@ -172,7 +205,13 @@ def _gate_new_file(
 
 
 def _gate_existing_file(
-    root: Path, path: Path, content: str, inventory: Any, language: str, disk_path: Path
+    root: Path,
+    path: Path,
+    content: str,
+    current: str | None,
+    inventory: Any,
+    language: str,
+    disk_path: Path,
 ) -> dict[str, Any]:
     """One ``new_symbol`` event per proposed symbol the path does not have yet."""
     existing = {
@@ -186,12 +225,14 @@ def _gate_existing_file(
         pass
 
     proposed = parse_top_level_symbols(language, content.encode("utf-8"))
+    # Only a citation this write introduces counts; an inherited header is not a claim.
+    added = _added_text(current, content) if current is not None else content
     messages: list[str] = []
     for name, signature in proposed:
         if name in existing:
             continue
         target = GateTarget(kind="new_symbol", path=path.as_posix(), name=name, signature=signature)
-        result = evaluate(target, inventory.entries, content=content)
+        result = evaluate(target, inventory.entries, content=added)
         append_record(root, record_from_result(result, reason=_claim(result)))
         if result.check == "unjustified":
             messages.append(render_demand(target, inventory.entries))
