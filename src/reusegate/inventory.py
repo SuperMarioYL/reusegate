@@ -21,8 +21,15 @@ from pathlib import Path
 from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, Field
-from tree_sitter import Node
-from tree_sitter_language_pack import get_parser
+from tree_sitter import Node, Parser
+
+try:  # tree-sitter-language-pack < 2
+    from tree_sitter_language_pack import get_parser as _get_parser
+except ImportError:  # 2.x dropped get_parser; build one from its language registry
+    from tree_sitter_language_pack import get_language
+
+    def _get_parser(language: str) -> Parser:
+        return Parser(get_language(language))
 
 INVENTORY_DIR = ".reusegate"
 INVENTORY_FILE = "inventory.json"
@@ -127,7 +134,7 @@ class _Symbol(NamedTuple):
 
 @lru_cache(maxsize=None)
 def _parser(language: str):
-    return get_parser(language)
+    return _get_parser(language)
 
 
 def _collapse(node: Node | None) -> str:
@@ -156,11 +163,17 @@ def _python_docstring(node: Node) -> str:
     if body is None or not body.named_children:
         return ""
     statement = body.named_children[0]
-    # Current tree-sitter-python parses a lone docstring as a bare `string`
-    # node; older grammars wrapped it in an expression_statement. Accept both.
+    # Grammars differ: some wrap the docstring in an expression_statement, some
+    # expose a bare `string`, and current tree-sitter-python uses a `docstring`
+    # node whose `string_content` child is the text. Accept all three.
     literal = statement
     if statement.type == "expression_statement" and statement.named_children:
         literal = statement.named_children[0]
+    if literal.type == "docstring":
+        content = " ".join(
+            _collapse(child) for child in literal.named_children if child.type == "string_content"
+        )
+        return _truncate(" ".join(content.split()))
     if literal.type != "string":
         return ""
     raw = literal.text.decode("utf-8", "replace").strip()

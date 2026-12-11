@@ -25,6 +25,9 @@ A fix-led release: no command was added and the warn-only policy is unchanged.
   (`NotebookEdit` was never gated and `.ipynb` is not a supported source), and it
   now corrects the matcher on an existing install instead of reporting "already
   wired" forever.
+- The parser factory works with both `tree-sitter-language-pack` 1.x (`get_parser`)
+  and 2.x (which dropped it in favour of `get_language` + `tree_sitter.Parser`), so
+  a fresh install no longer fails at import time against the current release.
 
 ## [0.2.0] - 2026-11-04
 
