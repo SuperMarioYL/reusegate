@@ -24,6 +24,16 @@
         "zh": "Agent 必须引用清单里的现有能力，闸门核验引用存在且排名足够近，每条理由都落账可审计",
         "en": "The agent must cite an existing capability; the gate verifies the citation exists and ranks top-k, and every justification lands in an auditable ledger"
       }
+    },
+    {
+      "title": {
+        "zh": "引用要对得上这一次写入",
+        "en": "A citation must belong to this write"
+      },
+      "body": {
+        "zh": "编辑已有文件时只核验本次新增的文本：早先写入留下的引用头，不会替这次的新符号背书",
+        "en": "On an existing file the gate reads only the text the write adds, so a header left by an earlier edit cannot vouch for a new symbol"
+      }
     }
   ],
   "scene": {
@@ -120,6 +130,13 @@
           "en": "Wire"
         },
         "code": "reusegate install claude-code"
+      },
+      {
+        "title": {
+          "zh": "查看",
+          "en": "Report"
+        },
+        "code": "reusegate report"
       }
     ]
   },
@@ -131,6 +148,10 @@
     {
       "zh": "闸门只做确定性匹配，不使用大模型或向量检索",
       "en": "Deterministic matching only; no LLM or embeddings inside the gate"
+    },
+    {
+      "zh": "清单索引顶层声明与类方法；函数内部的嵌套定义不会单独成为可引用能力",
+      "en": "The inventory indexes top-level declarations and class methods; definitions nested inside functions are not separate capabilities"
     }
   ],
   "story": {
@@ -187,8 +208,8 @@
           "en": "Integration"
         },
         "body": {
-          "zh": "一条 CLI、一个钩子、两份产物；Python、TypeScript、Go 先行。",
-          "en": "One CLI, one hook, two artifacts; Python, TypeScript and Go first."
+          "zh": "一条 CLI、一个钩子、两份产物；Python、TypeScript、Go 先行。Go 的 type/const 与 TS 的 interface/type/enum 同样是可引用能力。",
+          "en": "One CLI, one hook, two artifacts; Python, TypeScript and Go first. Go type/const and TS interface/type/enum declarations are citable capabilities too."
         },
         "image": {
           "light": "/assets/integrations-light.svg",
@@ -207,8 +228,8 @@
           "en": "The citation header"
         },
         "body": {
-          "zh": "Agent 在内容里写 `# reusegate: src/time_utils.py:format_date`，闸门核验它存在且排名前 k。",
-          "en": "The agent writes `# reusegate: src/time_utils.py:format_date`; the gate verifies it exists and ranks top-k."
+          "zh": "Agent 在本次写入的内容里写 `# reusegate: src/time_utils.py:format_date`，闸门核验它存在且排名前 k。",
+          "en": "The agent writes `# reusegate: src/time_utils.py:format_date` in the text it is adding; the gate verifies it exists and ranks top-k."
         },
         "code": "# reusegate: src/time_utils.py:format_date"
       }
